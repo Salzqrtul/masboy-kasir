@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Customer, DetailTransaksi, Menu, Pembayaran, Transaksi};
+use App\Models\{Customer, DetailTransaksi, Menu, Pembayaran, Reward, Transaksi};
 use App\Services\{MidtransService, PembayaranService};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,9 +12,15 @@ class KasirController extends Controller
 {
     public function index()
     {
+        $customers = Customer::with('loyalty')->orderBy('nama')->get();
+        $rewards = Reward::orderBy('poin_dibutuhkan')->get();
+
         return view('staff.kasir', [
             'menus' => Menu::orderBy('id')->get(),
-            'customers' => Customer::orderBy('nama')->get(),
+            'customers' => $customers,
+            // Data untuk pencarian No Member & penukaran reward di halaman Kasir
+            'memberData' => $customers->map(fn ($c) => ['id' => $c->id, 'nama' => $c->nama, 'no' => $c->no_member, 'poin' => $c->poin])->values(),
+            'rewardData' => $rewards->map(fn ($r) => ['id' => $r->id, 'nama' => $r->nama_reward, 'poin' => $r->poin_dibutuhkan, 'stok' => $r->stok])->values(),
         ]);
     }
 

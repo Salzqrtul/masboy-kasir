@@ -36,7 +36,14 @@
         <label class="lbl" for="catatan">Catatan</label>
         <input class="inp" id="catatan" type="text" maxlength="255" placeholder="mis. tanpa kacang">
 
-        <label class="lbl" for="customer">Customer (opsional)</label>
+        <label class="lbl" for="noMember">No Member (opsional)</label>
+        <div class="member-row">
+            <input class="inp" id="noMember" type="text" maxlength="20" placeholder="mis. M001" autocomplete="off">
+            <button type="button" class="btn btn-line" id="btnCek">Cek</button>
+        </div>
+        <div class="member-info" id="memberInfo" hidden></div>
+
+        <label class="lbl" for="customer">atau pilih customer</label>
         <select class="inp" id="customer">
             <option value="">Umum</option>
             @foreach ($customers as $c)<option value="{{ $c->id }}">{{ $c->nama }} ({{ $c->no_member }})</option>@endforeach
@@ -91,6 +98,11 @@
 (function () {
     const $ = s => document.querySelector(s);
     const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+    const MEMBERS = @json($memberData);
+    const REWARDS = @json($rewardData);
+    const URL_TUKAR = @json(route('rewards.tukar'));
+    const CSRF = document.querySelector('meta[name=csrf-token]').content;
+    let member = null, pesanMember = '', pesanError = false;
     const cart = {};            // id -> {id, nama, harga, stok, qty}
     const cards = {};
     document.querySelectorAll('.card-menu').forEach(c => {
@@ -208,6 +220,75 @@
             } catch (e) {}
         }, 3000);
         $('#qTutup').onclick = () => { stop(); location.href = @json(route('kasir.index')); };
+    }
+
+    /* ---------- No Member & penukaran reward ---------- */
+    function setMember(m, pesan, err) {
+        member = m; pesanMember = pesan || ''; pesanError = !!err;
+        $('#customer').value = m ? m.id : '';
+        tampilMember();
+    }
+    function cariMember() {
+        const no = $('#noMember').value.trim().toUpperCase();
+        if (!no) return setMember(null);
+        const m = MEMBERS.find(x => x.no.toUpperCase() === no);
+        if (!m) return setMember(null, 'No Member ' + no + ' tidak ditemukan.', true);
+        setMember(m);
+    }
+    $('#btnCek').addEventListener('click', cariMember);
+    $('#noMember').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cariMember(); } });
+    $('#customer').addEventListener('change', () => {
+        const m = MEMBERS.find(x => String(x.id) === $('#customer').value) || null;
+        $('#noMember').value = m ? m.no : '';
+        setMember(m);
+    });
+
+    function tampilMember() {
+        const box = $('#memberInfo'); box.innerHTML = '';
+        if (!member && !pesanMember) { box.hidden = true; return; }
+        box.hidden = false;
+        if (member) {
+            const h = document.createElement('div'); h.className = 'mi-head';
+            const n = document.createElement('b'); n.textContent = member.nama + ' (' + member.no + ')';
+            const p = document.createElement('span'); p.textContent = member.poin + ' poin';
+            h.append(n, p); box.appendChild(h);
+            const t = document.createElement('div'); t.className = 'mi-judul'; t.textContent = 'Tukar reward';
+            box.appendChild(t);
+            REWARDS.forEach(r => {
+                const row = document.createElement('div'); row.className = 'mi-reward';
+                const l = document.createElement('span'); l.textContent = r.nama + ' · ' + r.poin + ' poin';
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-xs'; b.textContent = 'Tukar';
+                b.disabled = member.poin < r.poin || r.stok < 1;
+                b.title = r.stok < 1 ? 'Stok habis' : (member.poin < r.poin ? 'Poin kurang' : '');
+                b.onclick = () => tukar(r, b);
+                row.append(l, b); box.appendChild(row);
+            });
+            if (!REWARDS.length) { const e = document.createElement('div'); e.className = 'muted'; e.textContent = 'Belum ada reward.'; box.appendChild(e); }
+        }
+        if (pesanMember) {
+            const m = document.createElement('div'); m.className = pesanError ? 'mi-pesan err2' : 'mi-pesan'; m.textContent = pesanMember;
+            box.appendChild(m);
+        }
+    }
+    async function tukar(r, btn) {
+        if (!member || !confirm('Tukar ' + r.nama + ' (' + r.poin + ' poin) untuk ' + member.nama + '?')) return;
+        btn.disabled = true;
+        try {
+            const res = await fetch(URL_TUKAR, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                body: JSON.stringify({ no_member: member.no, reward_id: r.id }),
+            });
+            const j = await res.json();
+            if (!res.ok) {
+                const first = j.errors ? Object.values(j.errors)[0][0] : j.message;
+                return setMember(member, first || 'Penukaran gagal.', true);
+            }
+            member.poin = j.poin; r.stok = j.stok;
+            setMember(member, j.message, false);
+        } catch (e) {
+            setMember(member, 'Tidak dapat terhubung ke server.', true);
+        }
     }
 
     // Tombol "Pesan" di Beranda: /kasir?add=ID

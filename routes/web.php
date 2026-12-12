@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\{AuthController, BerandaController, CustomerAreaController, CustomerController,
-    KasirController, MenuController, MidtransController, PenjualanController, RewardController,
+    KasirController, MenuController, MidtransController, PenjualanController, PoinController, RewardController,
     TransaksiController, UserController};
 use Illuminate\Support\Facades\{Auth, Route};
 
@@ -9,7 +9,7 @@ Route::get('/', function () {
     if (! Auth::check()) {
         return redirect()->route('login');
     }
-    return redirect()->route(Auth::user()->role === 'customer' ? 'customer.poin' : 'beranda');
+    return redirect()->route(Auth::user()->halamanAwal());
 });
 
 Route::middleware('guest')->group(function () {
@@ -36,6 +36,9 @@ Route::middleware(['auth', 'role:admin,kasir'])->group(function () {
 
     Route::get('/loyalty', [RewardController::class, 'index'])->name('rewards.index');
     Route::post('/loyalty/tukar', [RewardController::class, 'tukar'])->name('rewards.tukar');
+
+    Route::get('/poin', [PoinController::class, 'index'])->name('poin.index');
+    Route::post('/poin', [PoinController::class, 'store'])->name('poin.store');
 });
 
 // Admin saja
@@ -47,6 +50,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::resource('menus', MenuController::class)->except(['create', 'show', 'edit']);
     Route::resource('customers', CustomerController::class)->except(['create', 'show', 'edit']);
     Route::resource('users', UserController::class)->except(['create', 'show', 'edit']);
+
+    Route::put('/poin/{penyesuaian}', [PoinController::class, 'update'])->name('poin.update');
+    Route::delete('/poin/{penyesuaian}', [PoinController::class, 'destroy'])->name('poin.destroy');
 
     Route::post('/loyalty/reward', [RewardController::class, 'store'])->name('rewards.store');
     Route::put('/loyalty/reward/{reward}', [RewardController::class, 'update'])->name('rewards.update');

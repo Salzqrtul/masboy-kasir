@@ -38,9 +38,10 @@
                 </div>
             </div>
         @endif
-        <div class="nav-item dd {{ $aktif('rewards.*') }}">Loyalty&nbsp;<small>▾</small>
+        <div class="nav-item dd {{ $aktif('rewards.*', 'poin.*') }}">Loyalty&nbsp;<small>▾</small>
             <div class="dd-menu">
                 <a href="{{ route('rewards.index') }}">Reward &amp; Loyalty</a>
+                <a href="{{ route('poin.index') }}">Tambah Poin Customer</a>
             </div>
         </div>
         @if ($admin)

@@ -44,17 +44,29 @@ class RewardController extends Controller
         return back()->with('ok', 'Reward dihapus.');
     }
 
-    /** Penukaran poin customer dengan reward (dilakukan di kasir). */
+    /**
+     * Penukaran poin customer dengan reward (dilakukan di kasir).
+     * Customer bisa ditentukan lewat customer_id atau No Member.
+     * Jika diminta JSON (dari halaman Kasir), balasannya JSON.
+     */
     public function tukar(Request $request)
     {
         $d = $request->validate([
-            'customer_id' => 'required|integer|exists:customers,id',
-            'reward_id' => 'required|integer|exists:rewards,id',
+            'customer_id' => 'nullable|integer|exists:customers,id',
+            'no_member'   => 'nullable|string|max:20',
+            'reward_id'   => 'required|integer|exists:rewards,id',
         ]);
 
-        DB::transaction(function () use ($d) {
+        $customer = ! empty($d['customer_id'])
+            ? Customer::find($d['customer_id'])
+            : Customer::where('no_member', strtoupper(trim($d['no_member'] ?? '')))->first();
+        if (! $customer) {
+            throw ValidationException::withMessages(['no_member' => 'No Member tidak ditemukan.']);
+        }
+
+        $hasil = DB::transaction(function () use ($d, $customer) {
             $reward = Reward::lockForUpdate()->findOrFail($d['reward_id']);
-            $loy = Loyalty::firstOrCreate(['customer_id' => $d['customer_id']]);
+            $loy = Loyalty::firstOrCreate(['customer_id' => $customer->id]);
             $loy = Loyalty::lockForUpdate()->find($loy->id);
 
             if ($reward->stok < 1) {
@@ -69,8 +81,13 @@ class RewardController extends Controller
                 'loyalty_id' => $loy->id, 'reward_id' => $reward->id, 'nama_reward' => $reward->nama_reward,
                 'poin_digunakan' => $reward->poin_dibutuhkan, 'status' => 'Berhasil',
             ]);
+            return ['poin' => (int) $loy->fresh()->total_poin, 'stok' => (int) $reward->fresh()->stok, 'nama_reward' => $reward->nama_reward];
         });
 
-        return back()->with('ok', 'Penukaran reward berhasil. Poin customer telah dikurangi.');
+        $pesan = "Penukaran {$hasil['nama_reward']} untuk {$customer->nama} berhasil. Sisa poin {$hasil['poin']}.";
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $pesan] + $hasil);
+        }
+        return back()->with('ok', $pesan);
     }
 }

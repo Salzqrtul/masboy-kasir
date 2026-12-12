@@ -24,13 +24,6 @@
             <label class="lbl" for="password">Password</label>
             <input class="inp" id="password" type="password" name="password" placeholder="••••••" required>
 
-            <label class="lbl" for="role">Role</label>
-            <select class="inp" id="role" name="role">
-                <option value="admin" @selected(old('role') === 'admin')>Admin</option>
-                <option value="kasir" @selected(old('role') === 'kasir')>Kasir</option>
-                <option value="customer" @selected(old('role') === 'customer')>Customer</option>
-            </select>
-
             <button type="submit" class="btn btn-block" style="margin-top:14px">Masuk ›</button>
             <p class="auth-link">Belum jadi member? <a href="{{ route('register') }}">Daftar sekarang</a></p>
         </form>

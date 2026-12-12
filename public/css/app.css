@@ -132,6 +132,19 @@ select.inp{appearance:auto}
 .row.total{margin:14px 0 2px;font-size:16px;font-weight:800;color:var(--green)}
 .err{color:#b3261e;font-size:12px;font-weight:600;margin-top:8px}
 
+/* ---------- Member di Kasir ---------- */
+.member-row{display:flex;gap:8px}
+.member-row .inp{flex:1;min-width:0}
+.member-row .btn{padding:0 14px}
+.member-info{margin-top:8px;border:1px solid var(--line);border-left:4px solid var(--kuning);border-radius:8px;background:var(--krem-2);padding:10px 12px;font-size:13px}
+.member-info .mi-head{display:flex;justify-content:space-between;gap:8px;color:var(--coklat)}
+.member-info .mi-head span{font-weight:800;color:var(--green)}
+.member-info .mi-judul{margin:8px 0 4px;font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--muted)}
+.member-info .mi-reward{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}
+.member-info .btn-xs:disabled{opacity:.4;cursor:not-allowed}
+.member-info .mi-pesan{margin-top:8px;font-weight:600;color:var(--green)}
+.member-info .mi-pesan.err2{color:#b3261e}
+
 /* ---------- Penjualan ---------- */
 .uang{font:700 28px 'Poppins','Open Sans',sans-serif;color:var(--green);margin:-6px 0 14px}
 .uang small{font-size:16px}

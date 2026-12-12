@@ -22,7 +22,6 @@ class AuthController extends Controller
         $cred = $request->validate([
             'email'    => 'required|email',
             'password' => 'required|string',
-            'role'     => 'required|in:admin,kasir,customer',
         ]);
 
         $key = 'login:' . Str::lower($cred['email']) . '|' . $request->ip();
@@ -31,14 +30,15 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => "Terlalu banyak percobaan login. Coba lagi dalam {$menit} menit."]);
         }
 
-        if (Auth::attempt(['email' => $cred['email'], 'password' => $cred['password'], 'role' => $cred['role']])) {
+        // Role tidak diisi manual: dibaca dari tabel users, lalu diarahkan otomatis.
+        if (Auth::attempt(['email' => $cred['email'], 'password' => $cred['password']])) {
             RateLimiter::clear($key);
             $request->session()->regenerate();
-            return redirect()->route(Auth::user()->role === 'customer' ? 'customer.poin' : 'beranda');
+            return redirect()->route(Auth::user()->halamanAwal());
         }
 
         RateLimiter::hit($key, 300);
-        throw ValidationException::withMessages(['email' => 'Email, password, atau role tidak sesuai.']);
+        throw ValidationException::withMessages(['email' => 'Email atau password tidak sesuai.']);
     }
 
     public function showRegister()
