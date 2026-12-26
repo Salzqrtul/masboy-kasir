@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AuthController, BerandaController, CustomerAreaController, CustomerController,
+use App\Http\Controllers\{AuthController, BerandaController, GoogleAuthController, CustomerAreaController, CustomerController,
     KasirController, MenuController, MidtransController, PenjualanController, PoinController, RewardController,
     TransaksiController, UserController};
 use Illuminate\Support\Facades\{Auth, Route};
@@ -16,6 +16,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.proses');
     Route::get('/daftar', [AuthController::class, 'showRegister'])->name('register');
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
     Route::post('/daftar', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.proses');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

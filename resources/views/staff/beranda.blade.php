@@ -14,7 +14,7 @@
     <div>
         @if ($featured)
             <div class="featured">
-                <div class="ph"></div>
+                @include('partials.foto', ['m' => $featured])
                 <div>
                     <div class="date">{{ \App\Support\Fmt::tanggal() }}</div>
                     <h3>{{ $featured->nama_menu }}</h3>
@@ -51,7 +51,7 @@
             @foreach ($populer as $m)
                 <div class="pop-item f-item" data-id="{{ $m->id }}" data-q="{{ strtolower($m->nama_menu) }}"
                      data-low="{{ $m->stok < config('masboy.stok_menipis') ? 1 : 0 }}">
-                    <div class="ph"></div>
+                    @include('partials.foto', ['m' => $m])
                     <div>
                         <b>{{ $m->nama_menu }}</b>
                         <span>{{ $rp($m->harga) }} · stok {{ $m->stok }}</span>

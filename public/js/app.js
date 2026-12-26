@@ -46,6 +46,9 @@
         opsi.innerHTML = '';
         (j.opsi || []).forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; if (o === j.status) op.selected = true; opsi.appendChild(op); });
       }
+      const fp = $('[data-foto]', m), fc = $('[data-foto-cek]', m);
+      if (fp) { fp.hidden = !j.foto_url; fp.src = j.foto_url || ''; }
+      if (fc) fc.hidden = !j.foto_url;
       m.classList.add('open');
       return;
     }
